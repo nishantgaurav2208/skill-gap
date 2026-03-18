@@ -8,14 +8,74 @@ const Home = () => {
     const { loading, generateReport,reports } = useInterview()
     const [ jobDescription, setJobDescription ] = useState("")
     const [ selfDescription, setSelfDescription ] = useState("")
+    const [ selectedResume, setSelectedResume ] = useState(null)
+    const [ isDragging, setIsDragging ] = useState(false)
+    const [ error, setError ] = useState(null)
     const resumeInputRef = useRef()
 
     const navigate = useNavigate()
 
+    const setResumeFile = (file) => {
+        if (!file) return
+        setSelectedResume(file)
+        // Clear selfDescription if user picked a resume; optional but avoids ambiguity
+        // (keep their typed text if you prefer)
+    }
+
+    const handleResumeChange = (e) => {
+        const file = e.target.files?.[ 0 ]
+        setResumeFile(file)
+    }
+
+    const handleDrop = (e) => {
+        e.preventDefault()
+        setIsDragging(false)
+        const file = e.dataTransfer?.files?.[ 0 ]
+        if (!file) return
+        setResumeFile(file)
+        // Keep the input in sync so FormData uses the same file reference
+        if (resumeInputRef.current) {
+            resumeInputRef.current.files = e.dataTransfer.files
+        }
+    }
+
+    const handleDragOver = (e) => {
+        e.preventDefault()
+        setIsDragging(true)
+    }
+
+    const handleDragLeave = (e) => {
+        e.preventDefault()
+        setIsDragging(false)
+    }
+
     const handleGenerateReport = async () => {
+        setError(null)
+        if (!jobDescription?.trim()) {
+            setError("Please paste the job description first.")
+            return
+        }
+
         const resumeFile = resumeInputRef.current.files[ 0 ]
-        const data = await generateReport({ jobDescription, selfDescription, resumeFile })
-        navigate(`/interview/${data._id}`)
+        if (!resumeFile && !selfDescription?.trim()) {
+            setError("Please upload a resume or enter a self description.")
+            return
+        }
+
+        try {
+            const data = await generateReport({ jobDescription, selfDescription, resumeFile })
+            if (!data?._id) {
+                setError("Failed to generate report. Please try again.")
+                return
+            }
+            navigate(`/interview/${data._id}`)
+        } catch (err) {
+            const message =
+                err?.response?.data?.message ||
+                err?.message ||
+                "Failed to generate report. Please try again."
+            setError(message)
+        }
     }
 
     if (loading) {
@@ -75,13 +135,33 @@ const Home = () => {
                                 Upload Resume
                                 <span className='badge badge--best'>Best Results</span>
                             </label>
-                            <label className='dropzone' htmlFor='resume'>
+                            <label
+                                className={`dropzone ${isDragging ? "dropzone--dragging" : ""} ${selectedResume ? "dropzone--selected" : ""}`}
+                                htmlFor='resume'
+                                onDrop={handleDrop}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                            >
                                 <span className='dropzone__icon'>
                                     <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 16 12 12 8 16" /><line x1="12" y1="12" x2="12" y2="21" /><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3" /></svg>
                                 </span>
-                                <p className='dropzone__title'>Click to upload or drag &amp; drop</p>
-                                <p className='dropzone__subtitle'>PDF or DOCX (Max 5MB)</p>
-                                <input ref={resumeInputRef} hidden type='file' id='resume' name='resume' accept='.pdf,.docx' />
+                                <p className='dropzone__title'>
+                                    {selectedResume ? "Resume selected" : "Click to upload or drag & drop"}
+                                </p>
+                                <p className='dropzone__subtitle'>
+                                    {selectedResume
+                                        ? `${selectedResume.name} • ${Math.ceil(selectedResume.size / 1024)} KB`
+                                        : "PDF or DOCX (Max 5MB)"}
+                                </p>
+                                <input
+                                    ref={resumeInputRef}
+                                    hidden
+                                    type='file'
+                                    id='resume'
+                                    name='resume'
+                                    accept='.pdf,.docx'
+                                    onChange={handleResumeChange}
+                                />
                             </label>
                         </div>
 
@@ -113,6 +193,7 @@ const Home = () => {
                 {/* Card Footer */}
                 <div className='interview-card__footer'>
                     <span className='footer-info'>AI-Powered Strategy Generation &bull; Approx 30s</span>
+                    {error && <span style={{ color: "rgb(126, 70, 215)", fontSize: "0.85rem" }}>{error}</span>}
                     <button
                         onClick={handleGenerateReport}
                         className='generate-btn'>

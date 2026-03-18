@@ -17,17 +17,13 @@ export const useInterview = () => {
 
     const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
         setLoading(true)
-        let response = null
         try {
-            response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
             setReport(response.interviewReport)
-        } catch (error) {
-            console.log(error)
+            return response?.interviewReport || null
         } finally {
             setLoading(false)
         }
-
-        return response.interviewReport
     }
 
     const getReportById = async (interviewId) => {
@@ -73,6 +69,8 @@ export const useInterview = () => {
         }
         catch (error) {
             console.log(error)
+            const message = error?.response?.data?.message || "Failed to generate resume PDF."
+            window.alert(message)
         } finally {
             setLoading(false)
         }

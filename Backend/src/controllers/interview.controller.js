@@ -10,27 +10,78 @@ const interviewReportModel = require("../models/interviewReport.model")
  */
 async function generateInterViewReportController(req, res) {
 
-    const resumeContent = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
-    const { selfDescription, jobDescription } = req.body
+    try {
+        const { selfDescription, jobDescription } = req.body
 
-    const interViewReportByAi = await generateInterviewReport({
-        resume: resumeContent.text,
-        selfDescription,
-        jobDescription
-    })
+        if (!jobDescription) {
+            return res.status(400).json({ message: "jobDescription is required." })
+        }
 
-    const interviewReport = await interviewReportModel.create({
-        user: req.user.id,
-        resume: resumeContent.text,
-        selfDescription,
-        jobDescription,
-        ...interViewReportByAi
-    })
+        if (!req.file && !selfDescription) {
+            return res.status(400).json({ message: "Please upload a resume (PDF/DOCX) or provide selfDescription." })
+        }
 
-    res.status(201).json({
-        message: "Interview report generated successfully.",
-        interviewReport
-    })
+        let resumeText = ""
+
+        try {
+            if (req.file) {
+                const isPdf =
+                    req.file.mimetype === "application/pdf" ||
+                    (req.file.originalname || "").toLowerCase().endsWith(".pdf")
+
+                const isDocx =
+                    req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+                    (req.file.originalname || "").toLowerCase().endsWith(".docx")
+
+                if (isPdf) {
+                    // Some PDFs fail when parsed as Buffer; try a Uint8Array fallback.
+                    try {
+                        const parsed = await pdfParse(req.file.buffer)
+                        resumeText = parsed.text || ""
+                    } catch (e1) {
+                        const parsed = await pdfParse(Uint8Array.from(req.file.buffer))
+                        resumeText = parsed.text || ""
+                    }
+                } else if (isDocx) {
+                    const mammoth = require("mammoth")
+                    const result = await mammoth.extractRawText({ buffer: req.file.buffer })
+                    resumeText = result.value || ""
+                }
+            }
+        } catch (err) {
+            // If parsing fails (e.g. scanned/image-only or password-protected PDF),
+            // log the error but don't block the flow – we'll fall back to selfDescription.
+            console.log("Resume parse error (non-fatal):", err)
+        }
+
+        // If we couldn't parse resume (or none uploaded), fall back to selfDescription as context.
+        if (!resumeText) {
+            resumeText = selfDescription || ""
+        }
+
+        const interViewReportByAi = await generateInterviewReport({
+            resume: resumeText,
+            selfDescription,
+            jobDescription
+        })
+
+        const interviewReport = await interviewReportModel.create({
+            user: req.user.id,
+            resume: resumeText,
+            selfDescription,
+            jobDescription,
+            ...interViewReportByAi
+        })
+
+        res.status(201).json({
+            message: "Interview report generated successfully.",
+            interviewReport
+        })
+    } catch (err) {
+        return res.status(500).json({
+            message: err?.message || "Failed to generate interview report."
+        })
+    }
 
 }
 

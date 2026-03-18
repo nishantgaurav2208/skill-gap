@@ -9,12 +9,14 @@ const Register = () => {
     const [ email, setEmail ] = useState("")
     const [ password, setPassword ] = useState("")
 
-    const {loading,handleRegister} = useAuth()
+    const { loading, error, handleRegister } = useAuth()
     
     const handleSubmit = async (e) => {
         e.preventDefault()
-        await handleRegister({username,email,password})
-        navigate("/")
+        const user = await handleRegister({ username, email, password })
+        if (user) {
+            navigate("/")
+        }
     }
 
     if(loading){
@@ -25,6 +27,7 @@ const Register = () => {
         <main>
             <div className="form-container">
                 <h1>Register</h1>
+                {error && <p style={{ color: "rgb(126, 70, 215)", marginBottom: 12 }}>{error}</p>}
 
                 <form onSubmit={handleSubmit}>
 

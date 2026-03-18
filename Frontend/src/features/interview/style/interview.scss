@@ -6,7 +6,7 @@ $bg-input: #1e2535;
 $border-color: #2a3348;
 $text-primary: #e6edf3;
 $text-muted: #7d8590;
-$accent: #ff2d78;
+$accent: rgb(126, 70, 215);
 $font-stack: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
 // severity palette
@@ -424,8 +424,18 @@ $severity-low: #3fb950;
     &__sub {
         margin: 0;
         font-size: 0.75rem;
-        color: $severity-low;
         text-align: center;
+        &.score--high {
+            color: $severity-low;
+        }
+
+        &.score--mid {
+            color: $severity-medium;
+        }
+
+        &.score--low {
+            color: $severity-high;
+        }
     }
 }
 
