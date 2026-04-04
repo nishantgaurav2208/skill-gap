@@ -56,7 +56,6 @@ export const useInterview = () => {
     }
 
     const getResumePdf = async (interviewReportId) => {
-        setLoading(true)
         let response = null
         try {
             response = await generateResumePdf({ interviewReportId })
@@ -71,8 +70,6 @@ export const useInterview = () => {
             console.log(error)
             const message = error?.response?.data?.message || "Failed to generate resume PDF."
             window.alert(message)
-        } finally {
-            setLoading(false)
         }
     }
 

@@ -21,10 +21,10 @@ const Protected = ({children}) => {
                 <div style={{
                     position: 'absolute',
                 top: '10px',
-                left: '10px',
+                left: '2px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
+                gap: '0px',
                 zIndex: 1000
             }}>
                 <button 
@@ -34,8 +34,8 @@ const Protected = ({children}) => {
                         color: 'white',
                         border: 'none',
                         borderRadius: '50%',
-                        width: '40px',
-                        height: '40px',
+                        width: '32px',
+                        height: '32px',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
